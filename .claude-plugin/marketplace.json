@@ -1,7 +1,11 @@
 {
   "name": "specstream",
   "description": "Open migration skills from SpecStream, the live web data engine (specstream.ai)",
-  "owner": { "name": "SpecStream", "email": "support@specstream.ai", "url": "https://specstream.ai" },
+  "owner": {
+    "name": "SpecStream",
+    "email": "support@specstream.ai",
+    "url": "https://specstream.ai"
+  },
   "plugins": [
     {
       "name": "open-cse-migration",
@@ -9,6 +13,36 @@
       "description": "Find every Google Custom Search JSON API call in a repo before the January 1, 2027 shutdown, price the move, and patch it to a drop in endpoint with the same JSON.",
       "license": "MIT",
       "homepage": "https://specstream.ai/migrate/google-cse"
+    },
+    {
+      "name": "open-govcon-recompete-audit",
+      "source": {
+        "source": "github",
+        "repo": "Specstreamai/open-govcon-recompete-audit"
+      },
+      "description": "Free US federal recompete audit: rank the prime contracts ending 2026 to 2028 by NAICS, agency and incumbent, with zero option year contracts first.",
+      "license": "MIT",
+      "homepage": "https://specstream.ai/tools/expiring-contract-lookup"
+    },
+    {
+      "name": "open-dora-audit",
+      "source": {
+        "source": "github",
+        "repo": "Specstreamai/open-dora-audit"
+      },
+      "description": "Free EU DORA fourth party subprocessor and GLEIF LEI audit with ESA register CSV",
+      "license": "MIT",
+      "homepage": "https://github.com/Specstreamai/open-dora-audit"
+    },
+    {
+      "name": "open-backlink-audit",
+      "source": {
+        "source": "github",
+        "repo": "Specstreamai/open-backlink-audit"
+      },
+      "description": "Free domain authority, referring domain gap and anchor text audit against your competitors, with a live authority badge.",
+      "license": "MIT",
+      "homepage": "https://github.com/Specstreamai/open-backlink-audit"
     }
   ]
 }
