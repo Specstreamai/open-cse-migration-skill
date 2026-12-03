@@ -1,0 +1,10 @@
+{
+  "name": "open-cse-migration",
+  "version": "1.0.0",
+  "description": "Find every Google Custom Search JSON API call in a repo before the January 1, 2027 shutdown, price the move, and patch it to a drop in endpoint with the same JSON.",
+  "author": { "name": "SpecStream", "email": "support@specstream.ai", "url": "https://specstream.ai" },
+  "homepage": "https://specstream.ai/migrate/google-cse",
+  "repository": "https://github.com/Specstreamai/open-cse-migration-skill",
+  "license": "MIT",
+  "keywords": ["google-custom-search", "cse-shutdown", "migration", "web-search-api", "search-api"]
+}
