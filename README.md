@@ -45,9 +45,9 @@ Other agents, or no agent: clone the repo and run `python3 scripts/cse_audit.py 
 | Python `googleapiclient` `build("customsearch", "v1", ...)` | Adds `client_options={"api_endpoint": "https://api.specstream.ai"}` |
 | Node `googleapis` `customsearch("v1")`, `cse.list(...)` calls | Prints the one line change (`rootUrl`) |
 | LangChain `GoogleSearchAPIWrapper`, `GoogleSearchRun` | Prints the swap to `SearxSearchWrapper` on the same key |
-| SerpApi `google-search-results` and `serpapi` clients, `serpapi.com/search` URLs | Rewrites the URL, prints the client setting (not part of Google's shutdown, same swap if you want the price) |
+| SerpApi `google-search-results` and `serpapi` clients, `serpapi.com/search` URLs | Prints the client setting; rewrites the URL only with `--serpapi` (SerpApi is not part of Google's shutdown) |
 
-The default run is a dry run: it prints the report and a unified diff and writes nothing. `--apply` writes the patch. `--json` prints the report for CI.
+The default run is a dry run: it prints the report and a unified diff and writes nothing. `--apply` writes the patch; `build()` calls are patched in `.py` files only, so notebooks and config files keep valid syntax. `--json` prints the report for CI.
 
 ## Why this endpoint
 

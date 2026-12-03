@@ -28,7 +28,7 @@ import os
 import re
 import sys
 
-__version__ = "1.0.0"
+__version__ = "1.0.1"
 
 NEW_HOST = "https://api.specstream.ai"
 SERPAPI_HOST = NEW_HOST + "/serpapi"
@@ -49,7 +49,7 @@ CSE_URL_RE = re.compile(
     r"(?P<scheme>https?://)(?P<host>www\.googleapis\.com|customsearch\.googleapis\.com)"
     r"(?P<path>/customsearch/v1(?:/siterestrict)?)\b"
 )
-SERPAPI_URL_RE = re.compile(r"https?://serpapi\.com(?P<path>/search(?:\.json)?)\b")
+SERPAPI_URL_RE = re.compile(r"https?://serpapi\.com(?P<path>/search(?:\.json)?)(?![\w-])")
 
 # googleapiclient: build("customsearch", "v1", ...). Patched by adding client_options.
 PY_BUILD_RE = re.compile(r"""\bbuild\(\s*(['"])customsearch\1""")
@@ -71,7 +71,8 @@ ADVICE = {
         'SearxSearchWrapper(searx_host="%s/searxng/<SPECSTREAM_KEY>/search"), see '
         "%s/langchain." % (NEW_HOST, GUIDE_URL)
     ),
-    "serpapi-endpoint": "Host swap to %s, SerpApi's own response shape." % SERPAPI_HOST,
+    "serpapi-endpoint": ("Optional: host swap to %s, SerpApi's own response shape, with a SpecStream "
+                         "key in api_key. Rewritten only with --serpapi." % SERPAPI_HOST),
     "serpapi-google-search-results": (
         'google-search-results (from serpapi import GoogleSearch): set GoogleSearch.BACKEND = '
         '"%s" once at startup and pass your SpecStream key as api_key.' % SERPAPI_HOST
@@ -145,7 +146,7 @@ def patch_build_calls(text: str) -> str:
         if close_idx < 0 or close_idx < pos:
             continue
         call = text[open_idx:close_idx]
-        if "client_options" in call or "api.specstream.ai" in call:
+        if "client_options" in call or "api.specstream.ai" in call or "#" in call:
             continue
         body = call.rstrip()
         sep = " " if body.endswith(",") else ", "
@@ -155,11 +156,16 @@ def patch_build_calls(text: str) -> str:
     return "".join(out)
 
 
-def rewrite_text(text: str) -> str:
-    """Point Custom Search and SerpApi literals and client builds at SpecStream. Idempotent."""
+def rewrite_text(text: str, python: bool = True, serpapi: bool = False) -> str:
+    """Point Custom Search literals (and SerpApi ones with serpapi=True) at SpecStream. Idempotent.
+
+    googleapiclient build() calls are patched only in Python source (python=True), so a notebook
+    or a JSON file is never given raw Python inside a string.
+    """
     text = CSE_URL_RE.sub(lambda m: NEW_HOST + m.group("path"), text)
-    text = SERPAPI_URL_RE.sub(lambda m: SERPAPI_HOST + m.group("path"), text)
-    return patch_build_calls(text)
+    if serpapi:
+        text = SERPAPI_URL_RE.sub(lambda m: SERPAPI_HOST + m.group("path"), text)
+    return patch_build_calls(text) if python else text
 
 
 def scan_text(text: str) -> list:
@@ -229,7 +235,7 @@ def days_left(today=None) -> int:
     return (SHUTDOWN - (today or _dt.date.today())).days
 
 
-def scan(root: str, apply: bool = False, monthly_queries=None, today=None) -> dict:
+def scan(root: str, apply: bool = False, monthly_queries=None, today=None, serpapi: bool = False) -> dict:
     files = []
     for path in iter_files(root):
         text = read_text(path)
@@ -238,7 +244,7 @@ def scan(root: str, apply: bool = False, monthly_queries=None, today=None) -> di
         findings = scan_text(text)
         if not findings:
             continue
-        new_text = rewrite_text(text)
+        new_text = rewrite_text(text, python=path.endswith(".py"), serpapi=serpapi)
         rel = os.path.relpath(path, root) if os.path.isdir(root) else os.path.basename(path)
         rel = rel.replace(os.sep, "/")
         diff = "".join(difflib.unified_diff(
@@ -327,6 +333,8 @@ def main(argv=None) -> int:
     ap.add_argument("path", nargs="?", default=".", help="repo or file to scan (default: .)")
     ap.add_argument("--apply", action="store_true", help="write the patch (default is a dry run)")
     ap.add_argument("--json", action="store_true", help="print the report as JSON")
+    ap.add_argument("--serpapi", action="store_true",
+                    help="also rewrite serpapi.com URLs (SerpApi is not part of Google's shutdown)")
     ap.add_argument("--monthly-queries", type=int, default=None, metavar="N",
                     help="searches a month, to price the move")
     ap.add_argument("--version", action="version", version=__version__)
@@ -334,7 +342,7 @@ def main(argv=None) -> int:
     if not os.path.exists(args.path):
         print("No such path: %s" % args.path, file=sys.stderr)
         return 2
-    report = scan(args.path, apply=args.apply, monthly_queries=args.monthly_queries)
+    report = scan(args.path, apply=args.apply, monthly_queries=args.monthly_queries, serpapi=args.serpapi)
     print(json.dumps(report, indent=2) if args.json else render(report))
     return 0
 

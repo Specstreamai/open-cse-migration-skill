@@ -19,7 +19,7 @@ Google ends the Custom Search JSON API for existing customers on January 1, 2027
 
 2. **Price.** Ask the user how many searches they run a month (or read it from their Google Cloud billing or logs if they point you there), then rerun with `--monthly-queries N`. The report shows Google's cost at $5 per 1,000, the drop in's cost at $1 per 1,000, the saving, and whether the volume is over Google's 10,000 a day cap.
 
-3. **Patch.** Show the diff. When the user says yes, rerun with `--apply`. It rewrites endpoint literals and adds `client_options={"api_endpoint": "https://api.specstream.ai"}` to each `googleapiclient` `build("customsearch", ...)` call. Call sites it reports but does not rewrite (Node `googleapis`, LangChain, SerpApi clients) get the one line change printed beside them: make those edits by hand.
+3. **Patch.** Show the diff. When the user says yes, rerun with `--apply`. It rewrites endpoint literals and adds `client_options={"api_endpoint": "https://api.specstream.ai"}` to each `googleapiclient` `build("customsearch", ...)` call. Call sites it reports but does not rewrite (Node `googleapis`, LangChain, SerpApi clients and URLs unless the user asks for `--serpapi`) get the one line change printed beside them: make those edits by hand.
 
 4. **Keys.** The new endpoint takes a SpecStream API key where the Google key was: `key=`, `X-Goog-Api-Key` or a Bearer token. `cx` is accepted and not used, so it can stay. Point the user to the env var or secret that holds the key, never print it. A key comes with $2 of free credit on sign up (2,000 searches), no card: https://specstream.ai/tools/google-cse-migrator
 

@@ -84,9 +84,20 @@ class RewriteTests(unittest.TestCase):
         src = "u = 'https://www.googleapis.com/youtube/v3/search'\nb = build('drive', 'v3')\n"
         self.assertEqual(ca.rewrite_text(src), src)
 
-    def test_serpapi_url_rewritten(self):
-        out = ca.rewrite_text("u = 'https://serpapi.com/search.json?engine=google'\n")
+    def test_serpapi_url_untouched_by_default(self):
+        src = "u = 'https://serpapi.com/search.json?engine=google'\n"
+        self.assertEqual(ca.rewrite_text(src), src)
+
+    def test_serpapi_url_rewritten_when_asked(self):
+        out = ca.rewrite_text("u = 'https://serpapi.com/search.json?engine=google'\n", serpapi=True)
         self.assertIn("https://api.specstream.ai/serpapi/search.json?engine=google", out)
+
+    def test_serpapi_doc_link_not_matched(self):
+        self.assertEqual(ca.scan_text("see https://serpapi.com/search-api for docs"), [])
+
+    def test_build_with_comment_left_alone(self):
+        src = "s = build('customsearch', 'v1',  # don't touch\n    developerKey=KEY)\n"
+        self.assertEqual(ca.rewrite_text(src), src)
 
 
 class ScanTests(Base):
@@ -117,6 +128,17 @@ class ScanTests(Base):
         s = ca.scan(self.dir)["summary"]
         self.assertEqual(s["files"], 4)
         self.assertGreaterEqual(s["serpapi"], 2)
+
+    def test_notebook_stays_valid_json(self):
+        nb = {"cells": [{"cell_type": "code", "metadata": {}, "outputs": [], "execution_count": None,
+                         "source": [PY_REQUESTS, PY_CLIENT]}],
+              "metadata": {}, "nbformat": 4, "nbformat_minor": 5}
+        path = self.write("nb.ipynb", json.dumps(nb, indent=1))
+        ca.scan(self.dir, apply=True)
+        data = json.loads(self.readb(path).decode("utf-8"))
+        joined = "".join(data["cells"][0]["source"])
+        self.assertIn("https://api.specstream.ai/customsearch/v1", joined)
+        self.assertNotIn("client_options", joined)
 
     def test_skips_node_modules(self):
         self.write("node_modules/x/index.js", JS_FETCH)
